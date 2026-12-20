@@ -1,0 +1,168 @@
+    <!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Магазин игры — Стрелялка</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: #121214; color: #f4f4f5; padding: 16px; max-width: 480px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #27272a; }
+        header h1 { font-size: 22px; color: #fff; }
+        header p { font-size: 13px; color: #a1a1aa; margin-top: 4px; }
+
+        .card { background: #1e1e22; border: 1px solid #2e2e34; border-radius: 14px; padding: 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 14px; }
+        .card img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: #27272a; }
+        .info { flex: 1; }
+        .info h3 { font-size: 17px; margin-bottom: 4px; }
+        .price { color: #4ade80; font-weight: bold; font-size: 15px; }
+
+        .btn-buy { background: #3b82f6; color: white; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .btn-buy:active { transform: scale(0.95); background: #2563eb; }
+
+        .cart-box { background: #1e1e22; border: 1px solid #2e2e34; border-radius: 14px; padding: 16px; margin-top: 20px; }
+        .cart-header { display: flex; justify-content: space-between; align-items: center; }
+        .btn-clear { background: none; border: none; color: #f87171; font-size: 13px; cursor: pointer; display: none; }
+        .cart-list { font-size: 14px; color: #d4d4d8; margin: 10px 0; min-height: 20px; }
+        .btn-checkout { width: 100%; background: #22c55e; color: #052e16; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
+        .btn-checkout:disabled { background: #3f3f46; color: #71717a; cursor: not-allowed; }
+
+        .support-box { margin-top: 24px; padding: 16px; background: #18181b; border-radius: 14px; border: 1px dashed #3f3f46; text-align: center; font-size: 14px; color: #a1a1aa; }
+        .support-box b { color: #fff; display: block; margin-bottom: 6px; font-size: 15px; }
+        .support-box a { color: #60a5fa; text-decoration: none; font-weight: 600; }
+
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; padding: 16px; }
+        .modal-content { background: #1e1e22; border: 1px solid #3f3f46; border-radius: 16px; padding: 20px; width: 100%; max-width: 380px; text-align: center; }
+        .card-number { background: #121214; padding: 12px; border-radius: 10px; font-family: monospace; font-size: 16px; letter-spacing: 1px; margin: 14px 0; border: 1px solid #2e2e34; color: #fbbf24; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 16px; }
+        .btn-copy { flex: 1; background: #3b82f6; color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+        .btn-close { flex: 1; background: #3f3f46; color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🎯 Магазин шутера</h1>
+        <p>Поддержи разработку игры и получи бонусы</p>
+    </header>
+
+    <!-- Товар 1: положите рядом файл potion.png -->
+    <div class="card">
+        <img src="potion.png" alt="Зелья">
+        <div class="info">
+            <h3>Зелья</h3>
+            <div class="price">100 грн</div>
+        </div>
+        <button class="btn-buy" onclick="addToCart('Зелья', 100)">Купить</button>
+    </div>
+
+    <!-- Товар 2: положите рядом файл slogan.png -->
+    <div class="card">
+        <img src="slogan.png" alt="Слоган">
+        <div class="info">
+            <h3>Слоган</h3>
+            <div class="price">250 грн</div>
+        </div>
+        <button class="btn-buy" onclick="addToCart('Слоган', 250)">Купить</button>
+    </div>
+
+    <!-- Товар 3: положите рядом файл tsundere.png -->
+    <div class="card">
+        <img src="tsundere.png" alt="Цундере">
+        <div class="info">
+            <h3>Цундере</h3>
+            <div class="price">150 грн</div>
+        </div>
+        <button class="btn-buy" onclick="addToCart('Цундере', 150)">Купить</button>
+    </div>
+
+    <!-- Корзина -->
+    <div class="cart-box">
+        <div class="cart-header">
+            <b>🛒 Ваша корзина:</b>
+            <button class="btn-clear" id="clear-btn" onclick="clearCart()">Очистить</button>
+        </div>
+        <div class="cart-list" id="cart-items">Пусто — выберите товар выше</div>
+        <button class="btn-checkout" id="checkout-btn" onclick="openDonate()" disabled>Перейти к донату (0 грн)</button>
+    </div>
+
+    <!-- Техподдержка -->
+    <div class="support-box">
+        <b>🛠 Техническая поддержка игры</b>
+        Если бонус не пришёл или есть вопросы по стрелялке:<br>
+        Телефон / Telegram: <a href="tel:+380000000000">+38 (000) 000-00-00</a>
+    </div>
+
+    <!-- Всплывающее окно с картой для доната -->
+    <div class="modal" id="donate-modal">
+        <div class="modal-content">
+            <h3>💳 Донат на развитие игры</h3>
+            <p style="font-size: 14px; color: #a1a1aa; margin-top: 8px;">Сумма: <b id="modal-sum" style="color: #4ade80;">0 грн</b></p>
+            <p style="font-size: 13px; color: #d4d4d8; margin-top: 8px;">Переведите донат на карту и укажите ваш ник в комментарии к платежу:</p>
+            
+            <!-- ВПИШИТЕ СВОЙ НОМЕР КАРТЫ НИЖЕ -->
+            <div class="card-number" id="card-num">0000 0000 0000 0000</div>
+            
+            <div class="modal-btns">
+                <button class="btn-copy" onclick="copyCard()">Скопировать карту</button>
+                <button class="btn-close" onclick="closeDonate()">Готово</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram?.WebApp;
+        if (tg) tg.expand();
+
+        let cart = [];
+        let total = 0;
+
+        function updateUI() {
+            const btn = document.getElementById('checkout-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            if (cart.length === 0) {
+                document.getElementById('cart-items').innerText = 'Пусто — выберите товар выше';
+                btn.disabled = true;
+                btn.innerText = 'Перейти к донату (0 грн)';
+                clearBtn.style.display = 'none';
+            } else {
+                document.getElementById('cart-items').innerText = cart.join(', ');
+                btn.disabled = false;
+                btn.innerText = `Перейти к донату (${total} грн)`;
+                clearBtn.style.display = 'inline';
+            }
+        }
+
+        function addToCart(name, price) {
+            cart.push(name);
+            total += price;
+            updateUI();
+        }
+
+        function clearCart() {
+            cart = [];
+            total = 0;
+            updateUI();
+        }
+
+        function openDonate() {
+            document.getElementById('modal-sum').innerText = total + ' грн';
+            document.getElementById('donate-modal').style.display = 'flex';
+        }
+
+        function copyCard() {
+            const cardText = document.getElementById('card-num').innerText.replace(/\s+/g, '');
+            navigator.clipboard.writeText(cardText);
+            alert('Номер карты скопирован!');
+        }
+
+        function closeDonate() {
+            document.getElementById('donate-modal').style.display = 'none';
+            if (tg && tg.initData) {
+                tg.sendData(`Донат-заказ: ${cart.join(', ')} на сумму ${total} грн`);
+            }
+        }
+    </script>
+</body>
+</html>
